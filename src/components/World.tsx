@@ -101,11 +101,18 @@ const World: React.FC<WorldProps> = ({ offsetX, offsetY, width, height }) => {
         type: "circle",
         rotation: 0,
         vRotation: 0,
-        layer: "fg"
+        layer: "fg",
+        isShot: true,
+        createdAt: Date.now()
       });
     };
 
+    const handleReset = () => {
+      particlesRef.current = particlesRef.current.filter(p => !p.isShot);
+    };
+
     socket.on("spawn-particle", handleSpawn);
+    socket.on("reset-world", handleReset);
 
     const render = () => {
       const time = Date.now();
@@ -143,16 +150,29 @@ const World: React.FC<WorldProps> = ({ offsetX, offsetY, width, height }) => {
       }
       ctx.stroke();
 
+      // Filter out dead shots
+      particlesRef.current = particlesRef.current.filter(p => {
+        if (!p.isShot) return true;
+        if (time - (p.createdAt || time) > 20000) return false; // Remove after 20s
+        return true;
+      });
+
       // Update and draw particles
       particlesRef.current.forEach((p) => {
         // Move particle in global space
         const speedMultiplier = 0.05;
-        const globalX = (p.x + p.vx * time * speedMultiplier) % WORLD_SIZE;
-        const globalY = (p.y + p.vy * time * speedMultiplier) % WORLD_SIZE;
+        let globalX = p.x + p.vx * time * speedMultiplier;
+        let globalY = p.y + p.vy * time * speedMultiplier;
         
-        // Handle negative modulo
-        const wrappedX = globalX < 0 ? globalX + WORLD_SIZE : globalX;
-        const wrappedY = globalY < 0 ? globalY + WORLD_SIZE : globalY;
+        let wrappedX = globalX;
+        let wrappedY = globalY;
+
+        if (!p.isShot) {
+          globalX = globalX % WORLD_SIZE;
+          globalY = globalY % WORLD_SIZE;
+          wrappedX = globalX < 0 ? globalX + WORLD_SIZE : globalX;
+          wrappedY = globalY < 0 ? globalY + WORLD_SIZE : globalY;
+        }
 
         // Check if particle is visible on this screen
         const screenX = wrappedX - offsetX;
@@ -216,6 +236,7 @@ const World: React.FC<WorldProps> = ({ offsetX, offsetY, width, height }) => {
     return () => {
       cancelAnimationFrame(animationFrameId);
       socket.off("spawn-particle", handleSpawn);
+      socket.off("reset-world", handleReset);
     };
   }, [offsetX, offsetY, width, height]);
 

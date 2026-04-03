@@ -59,6 +59,10 @@ async function startServer() {
       io.emit("spawn-particle", data);
     });
 
+    socket.on("reset", () => {
+      io.emit("reset-world");
+    });
+
     socket.on("disconnect", () => {
       delete devices[socket.id];
       deviceOrder = deviceOrder.filter(id => id !== socket.id);

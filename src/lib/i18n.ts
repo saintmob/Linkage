@@ -12,7 +12,12 @@ export const translations = {
     newDevice: "A new device has joined the space!",
     shootLeft: "Shoot Left",
     shootRight: "Shoot Right",
-    openOther: "Open this URL on another device to link them!"
+    openOther: "INSERT COIN / OPEN URL ON ANOTHER DEVICE",
+    reset: "Reset",
+    resetConfirmTitle: "Reset World?",
+    resetConfirmDesc: "This will clear all particles from the screen.",
+    cancel: "Cancel",
+    confirm: "Confirm"
   },
   zh: {
     title: "空间联动",
@@ -27,7 +32,12 @@ export const translations = {
     newDevice: "新设备已加入空间！",
     shootLeft: "向左发射",
     shootRight: "向右发射",
-    openOther: "在其他设备上打开此链接即可联动！"
+    openOther: "INSERT COIN / 在其他设备打开链接以联动",
+    reset: "重置画面",
+    resetConfirmTitle: "重置画面？",
+    resetConfirmDesc: "这将会清除屏幕上的所有发射物。",
+    cancel: "取消",
+    confirm: "确定"
   }
 };
 

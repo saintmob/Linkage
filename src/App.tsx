@@ -19,6 +19,7 @@ const App: React.FC = () => {
 
   const [devices, setDevices] = useState<Device[]>([]);
   const [isCalibrating, setIsCalibrating] = useState(false);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [windowSize, setWindowSize] = useState({ width: window.innerWidth, height: window.innerHeight });
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [toast, setToast] = useState<string | null>(null);
@@ -69,6 +70,10 @@ const App: React.FC = () => {
     socket.emit("swap-order", direction);
   };
 
+  const handleReset = () => {
+    socket.emit("reset");
+  };
+
   const handleShoot = (direction: "left" | "right") => {
     const speed = 30; // Fast bullet
     const vx = direction === "right" ? speed : -speed;
@@ -93,42 +98,56 @@ const App: React.FC = () => {
 
       {/* UI Overlay */}
       <div className="absolute inset-0 pointer-events-none flex flex-col justify-between p-4 md:p-8">
-        <div className="flex justify-between items-start">
+        <div className="flex flex-col md:flex-row justify-between items-start gap-4">
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-black/40 backdrop-blur-md border border-white/10 p-4 rounded-xl"
+            className="bg-black/40 backdrop-blur-md border border-white/10 p-3 md:p-4 rounded-xl flex-shrink-0"
           >
-            <h1 className="text-lg md:text-xl font-bold tracking-tighter uppercase">{t.title}</h1>
-            <p className="text-xs text-white/50 font-mono">{t.deviceId}: {deviceId.slice(0, 8)}</p>
+            <h1 className="text-base md:text-xl font-bold tracking-tighter uppercase">{t.title}</h1>
+            <p className="text-[10px] md:text-xs text-white/50 font-mono">{t.deviceId}: {deviceId.slice(0, 8)}</p>
           </motion.div>
 
-          <button
-            onClick={() => setIsCalibrating(true)}
-            className="pointer-events-auto bg-white text-black px-4 py-2 md:px-6 md:py-3 rounded-full font-bold text-xs md:text-sm hover:bg-zinc-200 transition-all shadow-xl active:scale-95"
-          >
-            {t.calibrate}
-          </button>
+          <div className="flex gap-2 pointer-events-auto self-end md:self-start">
+            <button
+              onClick={() => setShowResetConfirm(true)}
+              className="bg-red-500/20 text-red-400 border border-red-500/50 px-3 py-2 md:px-6 md:py-3 rounded-full font-bold text-xs md:text-sm hover:bg-red-500/40 transition-all shadow-xl active:scale-95"
+            >
+              {t.reset}
+            </button>
+            <button
+              onClick={() => setIsCalibrating(true)}
+              className="bg-white text-black px-3 py-2 md:px-6 md:py-3 rounded-full font-bold text-xs md:text-sm hover:bg-zinc-200 transition-all shadow-xl active:scale-95"
+            >
+              {t.calibrate}
+            </button>
+          </div>
         </div>
 
         {/* Shoot Buttons */}
-        <div className="absolute inset-y-0 left-4 flex items-center pointer-events-auto">
+        <div className="absolute top-1/2 -translate-y-1/2 left-2 md:left-4 flex items-center pointer-events-auto">
           <button 
             onClick={() => handleShoot("left")}
             className="bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-white p-3 md:p-4 rounded-full transition-all active:scale-90 shadow-[0_0_15px_rgba(255,255,255,0.2)]"
             title={t.shootLeft}
           >
-            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+            <svg className="w-5 h-5 md:w-6 md:h-6" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M18 8h-8v2H6v4h4v2h6v4h4V8h-2z" />
+              <rect x="0" y="11" width="4" height="2" />
+            </svg>
           </button>
         </div>
 
-        <div className="absolute inset-y-0 right-4 flex items-center pointer-events-auto">
+        <div className="absolute top-1/2 -translate-y-1/2 right-2 md:right-4 flex items-center pointer-events-auto">
           <button 
             onClick={() => handleShoot("right")}
             className="bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-white p-3 md:p-4 rounded-full transition-all active:scale-90 shadow-[0_0_15px_rgba(255,255,255,0.2)]"
             title={t.shootRight}
           >
-            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
+            <svg className="w-5 h-5 md:w-6 md:h-6" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M6 8h8v2h4v4h-4v2H8v4H4V8h2z" />
+              <rect x="20" y="11" width="4" height="2" />
+            </svg>
           </button>
         </div>
 
@@ -176,14 +195,46 @@ const App: React.FC = () => {
       </AnimatePresence>
 
       {devices.length === 1 && !isCalibrating && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="absolute bottom-24 left-1/2 -translate-x-1/2 bg-blue-600 px-6 py-3 rounded-full text-sm font-bold shadow-2xl whitespace-nowrap pointer-events-none"
-        >
-          {t.openOther}
-        </motion.div>
+        <div className="absolute bottom-16 md:bottom-24 left-1/2 -translate-x-1/2 pointer-events-none w-full px-4">
+          <p className="text-yellow-400 font-mono text-xs md:text-base tracking-[0.2em] md:tracking-[0.3em] font-bold animate-pulse drop-shadow-[0_0_8px_rgba(250,204,21,0.8)] text-center">
+            &gt; {t.openOther} &lt;
+          </p>
+        </div>
       )}
+
+      {/* Reset Confirmation Modal */}
+      <AnimatePresence>
+        {showResetConfirm && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 pointer-events-auto">
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 max-w-sm w-full shadow-2xl text-center"
+            >
+              <h3 className="text-xl font-bold text-white mb-2">{t.resetConfirmTitle}</h3>
+              <p className="text-zinc-400 text-sm mb-6">{t.resetConfirmDesc}</p>
+              <div className="flex gap-3 justify-center">
+                <button
+                  onClick={() => setShowResetConfirm(false)}
+                  className="px-6 py-2 rounded-full font-bold text-sm bg-zinc-800 text-white hover:bg-zinc-700 transition-colors"
+                >
+                  {t.cancel}
+                </button>
+                <button
+                  onClick={() => {
+                    handleReset();
+                    setShowResetConfirm(false);
+                  }}
+                  className="px-6 py-2 rounded-full font-bold text-sm bg-red-600 text-white hover:bg-red-500 transition-colors shadow-[0_0_15px_rgba(220,38,38,0.5)]"
+                >
+                  {t.confirm}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

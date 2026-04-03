@@ -18,4 +18,6 @@ export interface Particle {
   rotation: number;
   vRotation: number;
   layer: "bg" | "mid" | "fg";
+  isShot?: boolean;
+  createdAt?: number;
 }
