@@ -14,4 +14,8 @@ export interface Particle {
   vy: number;
   size: number;
   color: string;
+  type: "circle" | "ring" | "square" | "triangle";
+  rotation: number;
+  vRotation: number;
+  layer: "bg" | "mid" | "fg";
 }

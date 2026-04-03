@@ -22,7 +22,7 @@ const App: React.FC = () => {
 
   const currentDevice = devices.find((d) => d.id === deviceId);
 
-  const registerDevice = useCallback((x: number, y: number) => {
+  const registerDevice = useCallback((x?: number, y?: number) => {
     socket.emit("register", {
       id: deviceId,
       x,
@@ -53,8 +53,8 @@ const App: React.FC = () => {
       }
     });
 
-    // Initial registration
-    registerDevice(0, 0);
+    // Initial registration without coordinates to trigger auto-arrange
+    registerDevice();
 
     return () => {
       socket.off("devices-update");
