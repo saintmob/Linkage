@@ -107,12 +107,7 @@ const World: React.FC<WorldProps> = ({ offsetX, offsetY, width, height }) => {
       });
     };
 
-    const handleReset = () => {
-      particlesRef.current = particlesRef.current.filter(p => !p.isShot);
-    };
-
     socket.on("spawn-particle", handleSpawn);
-    socket.on("reset-world", handleReset);
 
     const render = () => {
       const time = Date.now();
@@ -236,7 +231,6 @@ const World: React.FC<WorldProps> = ({ offsetX, offsetY, width, height }) => {
     return () => {
       cancelAnimationFrame(animationFrameId);
       socket.off("spawn-particle", handleSpawn);
-      socket.off("reset-world", handleReset);
     };
   }, [offsetX, offsetY, width, height]);
 

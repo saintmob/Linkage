@@ -25,6 +25,7 @@ const Calibration: React.FC<CalibrationProps> = ({
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.9 }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+      onClick={(e) => e.stopPropagation()}
     >
       <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-8 max-w-3xl w-full shadow-2xl">
         <div className="flex justify-between items-center mb-6">

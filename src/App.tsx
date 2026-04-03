@@ -74,21 +74,38 @@ const App: React.FC = () => {
     socket.emit("reset");
   };
 
-  const handleShoot = (direction: "left" | "right") => {
-    const speed = 30; // Fast bullet
-    const vx = direction === "right" ? speed : -speed;
-    const x = direction === "right" ? position.x + windowSize.width : position.x;
-    const y = position.y + windowSize.height / 2;
+  const handleScreenClick = (e: React.MouseEvent) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const clickY = e.clientY - rect.top;
+
+    const centerX = windowSize.width / 2;
+    const centerY = windowSize.height / 2;
+
+    const dx = clickX - centerX;
+    const dy = clickY - centerY;
+    const dist = Math.sqrt(dx * dx + dy * dy);
     
-    // Random bright color for the bullet
+    if (dist === 0) return;
+
+    const speed = 30;
+    const vx = (dx / dist) * speed;
+    const vy = (dy / dist) * speed;
+
+    const globalX = position.x + centerX;
+    const globalY = position.y + centerY;
+
     const colors = ["#FFF", "#00FF87", "#04C2C9", "#FF3F8E"];
     const color = colors[Math.floor(Math.random() * colors.length)];
 
-    socket.emit("shoot", { x, y, vx, vy: 0, color });
+    socket.emit("shoot", { x: globalX, y: globalY, vx, vy, color });
   };
 
   return (
-    <div className="relative w-full h-screen overflow-hidden bg-black text-white font-sans">
+    <div 
+      className="relative w-full h-screen overflow-hidden bg-black text-white font-sans cursor-crosshair"
+      onClick={handleScreenClick}
+    >
       <World
         offsetX={position.x}
         offsetY={position.y}
@@ -110,45 +127,18 @@ const App: React.FC = () => {
 
           <div className="flex gap-2 pointer-events-auto self-end md:self-start">
             <button
-              onClick={() => setShowResetConfirm(true)}
+              onClick={(e) => { e.stopPropagation(); setShowResetConfirm(true); }}
               className="bg-red-500/20 text-red-400 border border-red-500/50 px-3 py-2 md:px-6 md:py-3 rounded-full font-bold text-xs md:text-sm hover:bg-red-500/40 transition-all shadow-xl active:scale-95"
             >
               {t.reset}
             </button>
             <button
-              onClick={() => setIsCalibrating(true)}
+              onClick={(e) => { e.stopPropagation(); setIsCalibrating(true); }}
               className="bg-white text-black px-3 py-2 md:px-6 md:py-3 rounded-full font-bold text-xs md:text-sm hover:bg-zinc-200 transition-all shadow-xl active:scale-95"
             >
               {t.calibrate}
             </button>
           </div>
-        </div>
-
-        {/* Shoot Buttons */}
-        <div className="absolute top-1/2 -translate-y-1/2 left-2 md:left-4 flex items-center pointer-events-auto">
-          <button 
-            onClick={() => handleShoot("left")}
-            className="bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-white p-3 md:p-4 rounded-full transition-all active:scale-90 shadow-[0_0_15px_rgba(255,255,255,0.2)]"
-            title={t.shootLeft}
-          >
-            <svg className="w-5 h-5 md:w-6 md:h-6" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M18 8h-8v2H6v4h4v2h6v4h4V8h-2z" />
-              <rect x="0" y="11" width="4" height="2" />
-            </svg>
-          </button>
-        </div>
-
-        <div className="absolute top-1/2 -translate-y-1/2 right-2 md:right-4 flex items-center pointer-events-auto">
-          <button 
-            onClick={() => handleShoot("right")}
-            className="bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-white p-3 md:p-4 rounded-full transition-all active:scale-90 shadow-[0_0_15px_rgba(255,255,255,0.2)]"
-            title={t.shootRight}
-          >
-            <svg className="w-5 h-5 md:w-6 md:h-6" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M6 8h8v2h4v4h-4v2H8v4H4V8h2z" />
-              <rect x="20" y="11" width="4" height="2" />
-            </svg>
-          </button>
         </div>
 
         <div className="flex justify-between items-end">
@@ -216,13 +206,14 @@ const App: React.FC = () => {
               <p className="text-zinc-400 text-sm mb-6">{t.resetConfirmDesc}</p>
               <div className="flex gap-3 justify-center">
                 <button
-                  onClick={() => setShowResetConfirm(false)}
+                  onClick={(e) => { e.stopPropagation(); setShowResetConfirm(false); }}
                   className="px-6 py-2 rounded-full font-bold text-sm bg-zinc-800 text-white hover:bg-zinc-700 transition-colors"
                 >
                   {t.cancel}
                 </button>
                 <button
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.stopPropagation();
                     handleReset();
                     setShowResetConfirm(false);
                   }}

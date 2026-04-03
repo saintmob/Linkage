@@ -12,10 +12,10 @@ export const translations = {
     newDevice: "A new device has joined the space!",
     shootLeft: "Shoot Left",
     shootRight: "Shoot Right",
-    openOther: "INSERT COIN / OPEN URL ON ANOTHER DEVICE",
+    openOther: "OPEN URL ON ANOTHER DEVICE TO LINK",
     reset: "Reset",
-    resetConfirmTitle: "Reset World?",
-    resetConfirmDesc: "This will clear all particles from the screen.",
+    resetConfirmTitle: "Reset Arrangement?",
+    resetConfirmDesc: "This will restore all screens to their default connection order.",
     cancel: "Cancel",
     confirm: "Confirm"
   },
@@ -32,10 +32,10 @@ export const translations = {
     newDevice: "新设备已加入空间！",
     shootLeft: "向左发射",
     shootRight: "向右发射",
-    openOther: "INSERT COIN / 在其他设备打开链接以联动",
-    reset: "重置画面",
-    resetConfirmTitle: "重置画面？",
-    resetConfirmDesc: "这将会清除屏幕上的所有发射物。",
+    openOther: "在其他设备打开链接以联动",
+    reset: "重排画面",
+    resetConfirmTitle: "重置屏幕排列？",
+    resetConfirmDesc: "这将会把所有连接的设备恢复到默认的排列顺序。",
     cancel: "取消",
     confirm: "确定"
   }

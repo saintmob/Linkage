@@ -60,7 +60,8 @@ async function startServer() {
     });
 
     socket.on("reset", () => {
-      io.emit("reset-world");
+      deviceOrder = Object.keys(devices);
+      updateDevicePositions();
     });
 
     socket.on("disconnect", () => {
