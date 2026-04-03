@@ -14,7 +14,7 @@ async function startServer() {
     },
   });
 
-  const PORT = 3000;
+  const PORT = process.env.PORT || 3000;
 
   // Store device positions
   const devices: Record<string, { x: number; y: number; width: number; height: number; id: string }> = {};
