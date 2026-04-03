@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { Particle } from "../types";
+import socket from "../lib/socket";
 
 interface WorldProps {
   offsetX: number;
@@ -78,6 +79,33 @@ const World: React.FC<WorldProps> = ({ offsetX, offsetY, width, height }) => {
     if (!ctx) return;
 
     let animationFrameId: number;
+
+    const handleSpawn = (data: { x: number, y: number, vx: number, vy: number, color: string }) => {
+      const time = Date.now();
+      const speedMultiplier = 0.05;
+      
+      // We want the particle to be exactly at data.x, data.y right now.
+      // The render formula is: globalX = (p.x + p.vx * time * speedMultiplier) % WORLD_SIZE
+      // So we reverse it to find the base p.x:
+      const baseX = data.x - data.vx * time * speedMultiplier;
+      const baseY = data.y - data.vy * time * speedMultiplier;
+
+      particlesRef.current.push({
+        id: `shot-${Date.now()}-${Math.random()}`,
+        x: baseX,
+        y: baseY,
+        vx: data.vx,
+        vy: data.vy,
+        size: 15, // Large bullet
+        color: data.color,
+        type: "circle",
+        rotation: 0,
+        vRotation: 0,
+        layer: "fg"
+      });
+    };
+
+    socket.on("spawn-particle", handleSpawn);
 
     const render = () => {
       const time = Date.now();
@@ -185,7 +213,10 @@ const World: React.FC<WorldProps> = ({ offsetX, offsetY, width, height }) => {
     };
 
     animationFrameId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(animationFrameId);
+    return () => {
+      cancelAnimationFrame(animationFrameId);
+      socket.off("spawn-particle", handleSpawn);
+    };
   }, [offsetX, offsetY, width, height]);
 
   return (

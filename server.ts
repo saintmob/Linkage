@@ -16,49 +16,54 @@ async function startServer() {
 
   const PORT = process.env.PORT || 3000;
 
-  // Store device positions
   const devices: Record<string, { x: number; y: number; width: number; height: number; id: string }> = {};
+  let deviceOrder: string[] = [];
+
+  const recalculatePositions = () => {
+    let currentX = 0;
+    const maxHeight = Math.max(...deviceOrder.map(id => devices[id]?.height || 0), 0);
+
+    deviceOrder.forEach(id => {
+      if (devices[id]) {
+        devices[id].x = currentX;
+        devices[id].y = (maxHeight - devices[id].height) / 2;
+        currentX += devices[id].width;
+      }
+    });
+  };
 
   io.on("connection", (socket) => {
     console.log("A user connected:", socket.id);
 
-    socket.on("register", (data: { id: string; width: number; height: number; x?: number; y?: number }) => {
-      let x = data.x;
-      let y = data.y;
-
-      // Auto-arrange if coordinates are not provided
-      if (x === undefined || y === undefined) {
-        const existing = Object.values(devices);
-        if (existing.length === 0) {
-          x = 0;
-          y = 0;
-        } else {
-          // Find the rightmost device
-          const rightmost = existing.reduce((prev, current) => {
-            return (current.x + current.width > prev.x + prev.width) ? current : prev;
-          });
-          // Place new device to the right of it
-          x = rightmost.x + rightmost.width;
-          // Center vertically relative to the rightmost device
-          y = rightmost.y + (rightmost.height - data.height) / 2;
-        }
+    socket.on("register", (data: { id: string; width: number; height: number }) => {
+      devices[socket.id] = { ...data, x: 0, y: 0 };
+      if (!deviceOrder.includes(socket.id)) {
+        deviceOrder.push(socket.id);
       }
-
-      devices[socket.id] = { ...data, x: x as number, y: y as number };
-      io.emit("devices-update", Object.values(devices));
+      recalculatePositions();
+      io.emit("devices-update", deviceOrder.map(id => devices[id]));
     });
 
-    socket.on("update-position", (data: { x: number; y: number }) => {
-      if (devices[socket.id]) {
-        devices[socket.id].x = data.x;
-        devices[socket.id].y = data.y;
-        io.emit("devices-update", Object.values(devices));
+    socket.on("swap-order", (direction: "left" | "right") => {
+      const idx = deviceOrder.indexOf(socket.id);
+      if (direction === "left" && idx > 0) {
+        [deviceOrder[idx - 1], deviceOrder[idx]] = [deviceOrder[idx], deviceOrder[idx - 1]];
+      } else if (direction === "right" && idx < deviceOrder.length - 1) {
+        [deviceOrder[idx], deviceOrder[idx + 1]] = [deviceOrder[idx + 1], deviceOrder[idx]];
       }
+      recalculatePositions();
+      io.emit("devices-update", deviceOrder.map(id => devices[id]));
+    });
+
+    socket.on("shoot", (data) => {
+      io.emit("spawn-particle", data);
     });
 
     socket.on("disconnect", () => {
       delete devices[socket.id];
-      io.emit("devices-update", Object.values(devices));
+      deviceOrder = deviceOrder.filter(id => id !== socket.id);
+      recalculatePositions();
+      io.emit("devices-update", deviceOrder.map(id => devices[id]));
       console.log("User disconnected:", socket.id);
     });
   });
