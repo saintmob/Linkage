@@ -17,7 +17,9 @@ export const translations = {
     resetConfirmTitle: "Reset Arrangement?",
     resetConfirmDesc: "This will restore all screens to their default connection order.",
     cancel: "Cancel",
-    confirm: "Confirm"
+    confirm: "Confirm",
+    horizontal: "Horizontal",
+    vertical: "Vertical"
   },
   zh: {
     title: "空间联动",
@@ -37,7 +39,9 @@ export const translations = {
     resetConfirmTitle: "重置屏幕排列？",
     resetConfirmDesc: "这将会把所有连接的设备恢复到默认的排列顺序。",
     cancel: "取消",
-    confirm: "确定"
+    confirm: "确定",
+    horizontal: "水平排列",
+    vertical: "垂直排列"
   }
 };
 

@@ -19,17 +19,31 @@ async function startServer() {
   const devices: Record<string, { x: number; y: number; width: number; height: number; id: string }> = {};
   let deviceOrder: string[] = [];
 
+  let arrangementDirection: "horizontal" | "vertical" = "horizontal";
+
   const recalculatePositions = () => {
     let currentX = 0;
-    const maxHeight = Math.max(...deviceOrder.map(id => devices[id]?.height || 0), 0);
+    let currentY = 0;
 
-    deviceOrder.forEach(id => {
-      if (devices[id]) {
-        devices[id].x = currentX;
-        devices[id].y = (maxHeight - devices[id].height) / 2;
-        currentX += devices[id].width;
-      }
-    });
+    if (arrangementDirection === "horizontal") {
+      const maxHeight = Math.max(...deviceOrder.map(id => devices[id]?.height || 0), 0);
+      deviceOrder.forEach(id => {
+        if (devices[id]) {
+          devices[id].x = currentX;
+          devices[id].y = (maxHeight - devices[id].height) / 2;
+          currentX += devices[id].width;
+        }
+      });
+    } else {
+      const maxWidth = Math.max(...deviceOrder.map(id => devices[id]?.width || 0), 0);
+      deviceOrder.forEach(id => {
+        if (devices[id]) {
+          devices[id].x = (maxWidth - devices[id].width) / 2;
+          devices[id].y = currentY;
+          currentY += devices[id].height;
+        }
+      });
+    }
   };
 
   io.on("connection", (socket) => {
@@ -42,17 +56,25 @@ async function startServer() {
       }
       recalculatePositions();
       io.emit("devices-update", deviceOrder.map(id => devices[id]));
+      io.emit("direction-update", arrangementDirection);
     });
 
-    socket.on("swap-order", (direction: "left" | "right") => {
+    socket.on("swap-order", (direction: "prev" | "next") => {
       const idx = deviceOrder.indexOf(socket.id);
-      if (direction === "left" && idx > 0) {
+      if (direction === "prev" && idx > 0) {
         [deviceOrder[idx - 1], deviceOrder[idx]] = [deviceOrder[idx], deviceOrder[idx - 1]];
-      } else if (direction === "right" && idx < deviceOrder.length - 1) {
+      } else if (direction === "next" && idx < deviceOrder.length - 1) {
         [deviceOrder[idx], deviceOrder[idx + 1]] = [deviceOrder[idx + 1], deviceOrder[idx]];
       }
       recalculatePositions();
       io.emit("devices-update", deviceOrder.map(id => devices[id]));
+    });
+
+    socket.on("toggle-direction", () => {
+      arrangementDirection = arrangementDirection === "horizontal" ? "vertical" : "horizontal";
+      recalculatePositions();
+      io.emit("devices-update", deviceOrder.map(id => devices[id]));
+      io.emit("direction-update", arrangementDirection);
     });
 
     socket.on("shoot", (data) => {
@@ -61,7 +83,8 @@ async function startServer() {
 
     socket.on("reset", () => {
       deviceOrder = Object.keys(devices);
-      updateDevicePositions();
+      recalculatePositions();
+      io.emit("devices-update", deviceOrder.map(id => devices[id]));
     });
 
     socket.on("disconnect", () => {

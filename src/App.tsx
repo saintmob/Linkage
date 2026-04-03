@@ -18,6 +18,7 @@ const App: React.FC = () => {
   });
 
   const [devices, setDevices] = useState<Device[]>([]);
+  const [arrangementDirection, setArrangementDirection] = useState<"horizontal" | "vertical">("horizontal");
   const [isCalibrating, setIsCalibrating] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [windowSize, setWindowSize] = useState({ width: window.innerWidth, height: window.innerHeight });
@@ -59,14 +60,19 @@ const App: React.FC = () => {
       prevDeviceCount.current = updatedDevices.length;
     });
 
+    socket.on("direction-update", (dir: "horizontal" | "vertical") => {
+      setArrangementDirection(dir);
+    });
+
     registerDevice();
 
     return () => {
       socket.off("devices-update");
+      socket.off("direction-update");
     };
   }, [deviceId, registerDevice, t.newDevice]);
 
-  const handleSwap = (direction: "left" | "right") => {
+  const handleSwap = (direction: "prev" | "next") => {
     socket.emit("swap-order", direction);
   };
 
@@ -178,7 +184,9 @@ const App: React.FC = () => {
           <Calibration
             currentDeviceId={deviceId}
             devices={devices}
+            direction={arrangementDirection}
             onSwap={handleSwap}
+            onToggleDirection={() => socket.emit("toggle-direction")}
             onClose={() => setIsCalibrating(false)}
           />
         )}
