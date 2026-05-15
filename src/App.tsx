@@ -25,6 +25,7 @@ const App: React.FC = () => {
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [toast, setToast] = useState<string | null>(null);
   const prevDeviceCount = useRef(0);
+  const audioContextRef = useRef<AudioContext | null>(null);
 
   const registerDevice = useCallback(() => {
     socket.emit("register", {
@@ -80,6 +81,38 @@ const App: React.FC = () => {
     socket.emit("reset");
   };
 
+  const playBeep = useCallback(() => {
+    const AudioContextCtor = window.AudioContext || (
+      window as unknown as { webkitAudioContext?: typeof AudioContext }
+    ).webkitAudioContext;
+
+    if (!AudioContextCtor) return;
+
+    const audioContext = audioContextRef.current ?? new AudioContextCtor();
+    audioContextRef.current = audioContext;
+
+    if (audioContext.state === "suspended") {
+      void audioContext.resume();
+    }
+
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    const now = audioContext.currentTime;
+
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(880, now);
+    oscillator.frequency.exponentialRampToValueAtTime(660, now + 0.08);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.12, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
+
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(now);
+    oscillator.stop(now + 0.11);
+  }, []);
+
   const handleScreenClick = (e: React.MouseEvent) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const clickX = e.clientX - rect.left;
@@ -110,6 +143,7 @@ const App: React.FC = () => {
   return (
     <div 
       className="relative w-full h-screen overflow-hidden bg-black text-white font-sans cursor-crosshair"
+      onPointerDownCapture={playBeep}
       onClick={handleScreenClick}
     >
       <World
